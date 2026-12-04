@@ -10,16 +10,12 @@ extension IETF.RFC.`8288`.Link {
 }
 
 extension IETF.RFC.`8288`.Link.Parse {
-    private static let field = "link"
+    private static let field = IETF.RFC.`9110`.Field.Name(unchecked: "Link")
 
     public func callAsFunction(
         _ headers: IETF.RFC.`9110`.Message.Headers
     ) throws(Error) -> [IETF.RFC.`8288`.Link] {
-        try self(
-            headers.compactMap { header in
-                header.name.rawValue.lowercased() == Self.field ? header.value : nil
-            }
-        )
+        try self(headers[Self.field])
     }
 
     public func callAsFunction(
@@ -36,7 +32,7 @@ extension IETF.RFC.`8288`.Link.Parse {
         _ value: IETF.RFC.`9110`.Field.Value
     ) throws(Error) -> [IETF.RFC.`8288`.Link] {
 
-        var input = [Byte](utf8: value.rawValue)[...]
+        var input = [Byte](utf8: value.text)[...]
         var links: [IETF.RFC.`8288`.Link] = []
 
         while true {
@@ -182,6 +178,8 @@ extension IETF.RFC.`8288`.Link.Parse {
             throw .invalidRelation("")
         }
 
+        // swift-linter:disable:next raw value access
+        // REASON: Link.Parameter.Value is this package's own type, and its text is what the relation grammar of section 3.3 reads.
         let rawValue = value.rawValue
         guard
             !rawValue.isEmpty,

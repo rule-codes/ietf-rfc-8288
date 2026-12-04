@@ -11,12 +11,16 @@ extension IETF.RFC.`8288`.Link {
 
 extension IETF.RFC.`8288`.Link.Relation {
     public static func == (lhs: Self, rhs: Self) -> Bool {
-
-        lhs.rawValue.lowercased() == rhs.rawValue.lowercased()
+        lhs.folded == rhs.folded
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(rawValue.lowercased())
+        hasher.combine(folded)
+    }
+
+    /// The text in lower case, which equality and hashing compare.
+    var folded: String {
+        rawValue.lowercased()
     }
 
     public static let next = Self(validated: "next")
