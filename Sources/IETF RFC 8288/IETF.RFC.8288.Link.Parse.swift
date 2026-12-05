@@ -1,6 +1,6 @@
 import Byte
-import RFC_3986
-public import RFC_9110
+import IETF_RFC_3986
+public import IETF_RFC_9110
 
 extension IETF.RFC.`8288`.Link {
 

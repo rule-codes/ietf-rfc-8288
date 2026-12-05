@@ -1,5 +1,5 @@
 public import Byte
-public import RFC_3986
+public import IETF_RFC_3986
 
 extension IETF.RFC.`8288`.Link.Parse {
     public enum Error: Swift::Error, Hashable, Sendable {

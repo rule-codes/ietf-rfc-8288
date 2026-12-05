@@ -1,6 +1,6 @@
 import IETF_RFC_8288
-import RFC_3986
-import RFC_9110
+import IETF_RFC_3986
+import IETF_RFC_9110
 import Testing
 
 enum `IETF.RFC.8288.Link.Parse Tests` {}
