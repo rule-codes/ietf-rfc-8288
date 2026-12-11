@@ -2,7 +2,7 @@ public import Byte
 public import IETF_RFC_3986
 
 extension IETF.RFC.`8288`.Link.Parse {
-    public enum Error: Swift::Error, Hashable, Sendable {
+    @frozen public enum Error: Swift::Error, Hashable, Sendable {
         case expectedTarget
         case invalidParameterName
         case invalidParameterValue

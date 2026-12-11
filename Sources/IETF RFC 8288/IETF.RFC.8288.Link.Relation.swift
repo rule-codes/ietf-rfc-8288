@@ -1,6 +1,6 @@
 extension IETF.RFC.`8288`.Link {
 
-    public struct Relation: Hashable, Sendable {
+    @frozen public struct Relation: Hashable, Sendable {
         public let rawValue: String
 
         init(validated rawValue: String) {
@@ -18,7 +18,6 @@ extension IETF.RFC.`8288`.Link.Relation {
         hasher.combine(folded)
     }
 
-    /// The text in lower case, which equality and hashing compare.
     var folded: String {
         rawValue.lowercased()
     }

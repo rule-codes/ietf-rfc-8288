@@ -4,7 +4,7 @@ public import IETF_RFC_9110
 
 extension IETF.RFC.`8288`.Link {
 
-    public struct Parse: Sendable {
+    @frozen public struct Parse: Sendable {
         public init() {}
     }
 }
