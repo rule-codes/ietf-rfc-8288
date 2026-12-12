@@ -60,12 +60,9 @@ extension IETF.RFC.`8288`.Link.Parse {
         guard input.first?.bitPattern == 0x3C else { throw .expectedTarget }
         input.removeFirst()
 
-        var targetBytes: [Byte] = []
-        while let byte = input.first, byte.bitPattern != 0x3E {
-            targetBytes.append(byte)
-            input.removeFirst()
-        }
-        guard input.first?.bitPattern == 0x3E else { throw .unterminatedTarget }
+        guard let close = input.firstIndex(where: { $0.bitPattern == 0x3E }) else { throw .unterminatedTarget }
+        let targetBytes = [Byte](input[..<close])
+        input = input[close...]
 
         let target: IETF.RFC.`3986`.URI
         do throws(IETF.RFC.`3986`.Error) {
