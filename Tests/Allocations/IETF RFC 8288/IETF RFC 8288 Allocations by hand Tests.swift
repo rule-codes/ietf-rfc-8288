@@ -11,7 +11,7 @@
             let value = try IETF.RFC.`9110`.Field.Value("<https://a.test/2>; rel=next")
             // CEILING: one link: the bytes of the value, its parameters and relations, and the URI of RFC 3986 its target parses to.
             Self.record("IETF.RFC.`8288`.Link.Parse.callAsFunction(_:)", expected: 40) {
-                Benchmark.consume(try? parse(value))
+                do { Benchmark.consume(try parse(value)) } catch {}
             }
         }
 
@@ -24,7 +24,7 @@
             ]
             // CEILING: two links of one value each, and the array that joins them.
             Self.record("IETF.RFC.`8288`.Link.Parse.callAsFunction(_:)", expected: 82) {
-                Benchmark.consume(try? parse(values))
+                do { Benchmark.consume(try parse(values)) } catch {}
             }
         }
 
@@ -34,7 +34,7 @@
             let headers = IETF.RFC.`9110`.Message.Headers([try .init(name: "Link", value: "<https://a.test/2>; rel=next")])
             // CEILING: one link field read from the headers, then parsed as one value.
             Self.record("IETF.RFC.`8288`.Link.Parse.callAsFunction(_:)", expected: 42) {
-                Benchmark.consume(try? parse(headers))
+                do { Benchmark.consume(try parse(headers)) } catch {}
             }
         }
     }
