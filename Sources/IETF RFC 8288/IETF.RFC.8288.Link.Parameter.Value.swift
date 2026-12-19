@@ -8,3 +8,14 @@ extension IETF.RFC.`8288`.Link.Parameter {
         }
     }
 }
+
+extension IETF.RFC.`8288`.Link.Parameter.Value: CustomStringConvertible {
+    public var description: String { rawValue }
+
+    var relationTypes: [String]? {
+        guard !rawValue.isEmpty, !rawValue.hasPrefix(" "), !rawValue.hasSuffix(" ") else {
+            return nil
+        }
+        return rawValue.split(separator: " ").map { String($0) }
+    }
+}

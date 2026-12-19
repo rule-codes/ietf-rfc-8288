@@ -175,22 +175,14 @@ extension IETF.RFC.`8288`.Link.Parse {
             throw .invalidRelation("")
         }
 
-        // swift-linter:disable:next raw value access
-        // REASON: Link.Parameter.Value is this package's own type, and its text is what the relation grammar of section 3.3 reads.
-        let rawValue = value.rawValue
-        guard
-            !rawValue.isEmpty,
-            !rawValue.hasPrefix(" "),
-            !rawValue.hasSuffix(" ")
-        else {
-            throw .invalidRelation(rawValue)
+        guard let types = value.relationTypes else {
+            throw .invalidRelation(value.description)
         }
 
         var relations: [IETF.RFC.`8288`.Link.Relation] = []
-        for element in rawValue.split(separator: " ") {
-            let relation = String(element)
+        for relation in types {
             guard valid(relation) else {
-                throw .invalidRelation(rawValue)
+                throw .invalidRelation(value.description)
             }
             relations.append(.init(validated: relation))
         }
