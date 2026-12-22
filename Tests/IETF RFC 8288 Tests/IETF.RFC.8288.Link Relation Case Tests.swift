@@ -27,3 +27,13 @@ extension `IETF.RFC.8288.Link Relation Case Tests` {
         }
     }
 }
+
+extension `IETF.RFC.8288.Link Relation Case Tests`.`Link relation case` {
+    @Test
+    func `relation types and parameter names that differ in case are one member of a set`() throws {
+        let value = try IETF.RFC.`9110`.Field.Value("<https://a.test/2>; rel=next; title=a, <https://a.test/3>; rel=NEXT; TITLE=b")
+        let links = try IETF.RFC.`8288`.Link.Parse()(value)
+        #expect(Set(links.flatMap(\.relations)).count == 1)
+        #expect(Set(links.flatMap(\.parameters).map(\.name)).count == Set(links[0].parameters.map(\.name)).count)
+    }
+}

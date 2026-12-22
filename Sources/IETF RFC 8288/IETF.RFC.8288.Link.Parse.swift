@@ -4,7 +4,7 @@ public import IETF_RFC_9110
 
 extension IETF.RFC.`8288`.Link {
 
-    @frozen public struct Parse: Sendable {
+    @frozen public struct Parse {
         public init() {}
     }
 }
@@ -32,7 +32,7 @@ extension IETF.RFC.`8288`.Link.Parse {
         _ value: IETF.RFC.`9110`.Field.Value
     ) throws(Error) -> [IETF.RFC.`8288`.Link] {
 
-        var input = [Byte](utf8: value.text)[...]
+        var input = ArraySlice([Byte](utf8: value.text))
         var links: [IETF.RFC.`8288`.Link] = []
 
         while true {
@@ -211,3 +211,6 @@ extension IETF.RFC.`8288`.Link.Parse {
         return uri.scheme != nil
     }
 }
+
+extension IETF.RFC.`8288`.Link.Parse: Swift.Equatable {}
+extension IETF.RFC.`8288`.Link.Parse: Swift.Hashable {}

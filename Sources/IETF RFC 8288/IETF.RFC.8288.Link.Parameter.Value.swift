@@ -1,6 +1,6 @@
 extension IETF.RFC.`8288`.Link.Parameter {
 
-    @frozen public struct Value: Hashable, Sendable {
+    @frozen public struct Value: Hashable {
         public let rawValue: String
 
         init(validated rawValue: String) {
