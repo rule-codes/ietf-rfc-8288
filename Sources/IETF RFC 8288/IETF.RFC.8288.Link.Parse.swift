@@ -125,15 +125,16 @@ extension IETF.RFC.`8288`.Link.Parse {
     }
 
     private func quotedString(_ input: inout ArraySlice<Byte>) -> [Byte]? {
-        input = input.dropFirst()
+        var rest = input.dropFirst()
         var bytes: [Byte] = []
-        while let byte = input.popFirst() {
+        while let byte = rest.popFirst() {
             switch byte.bitPattern {
             case 0x22:
+                input = rest
                 return bytes
 
             case 0x5C:
-                guard let escaped = input.popFirst(), quotedPair(escaped) else { return nil }
+                guard let escaped = rest.popFirst(), quotedPair(escaped) else { return nil }
                 bytes.append(escaped)
 
             case 0x09, 0x20, 0x21, 0x23...0x5B, 0x5D...0x7E, 0x80...:
