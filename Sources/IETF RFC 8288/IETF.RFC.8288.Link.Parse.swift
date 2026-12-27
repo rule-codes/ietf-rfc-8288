@@ -40,8 +40,6 @@ extension IETF.RFC.`8288`.Link.Parse {
             guard !input.isEmpty else { return links }
 
             links.append(try link(&input))
-            whitespace(&input)
-
             guard let next = input.popFirst() else { return links }
             guard next.bitPattern == 0x2C else {
                 throw .trailingContent(next)
