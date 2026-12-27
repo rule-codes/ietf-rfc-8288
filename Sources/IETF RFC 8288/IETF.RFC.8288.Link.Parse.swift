@@ -36,33 +36,27 @@ extension IETF.RFC.`8288`.Link.Parse {
         var links: [IETF.RFC.`8288`.Link] = []
 
         while true {
-            whitespace(&input)
-            while input.first?.bitPattern == 0x2C {
-                input.removeFirst()
-                whitespace(&input)
-            }
+            input = input.drop { isWhitespace($0) || $0.bitPattern == 0x2C }
             guard !input.isEmpty else { return links }
 
             links.append(try link(&input))
             whitespace(&input)
 
-            guard let next = input.first else { return links }
+            guard let next = input.popFirst() else { return links }
             guard next.bitPattern == 0x2C else {
                 throw .trailingContent(next)
             }
-            input.removeFirst()
         }
     }
 
     private func link(
         _ input: inout ArraySlice<Byte>
     ) throws(Error) -> IETF.RFC.`8288`.Link {
-        guard input.first?.bitPattern == 0x3C else { throw .expectedTarget }
-        input.removeFirst()
+        guard input.popFirst()?.bitPattern == 0x3C else { throw .expectedTarget }
 
-        guard let close = input.firstIndex(where: { $0.bitPattern == 0x3E }) else { throw .unterminatedTarget }
-        let targetBytes = [Byte](input[..<close])
-        input = input[close...]
+        let targetBytes = input.prefix { $0.bitPattern != 0x3E }
+        input = input.dropFirst(targetBytes.count)
+        guard input.popFirst() != nil else { throw .unterminatedTarget }
 
         let target: IETF.RFC.`3986`.URI
         do throws(IETF.RFC.`3986`.Error) {
@@ -70,13 +64,12 @@ extension IETF.RFC.`8288`.Link.Parse {
         } catch {
             throw .invalidTarget(error)
         }
-        input.removeFirst()
 
         var parameters: [IETF.RFC.`8288`.Link.Parameter] = []
         while true {
             whitespace(&input)
             guard input.first?.bitPattern == 0x3B else { break }
-            input.removeFirst()
+            input = input.dropFirst()
             whitespace(&input)
             parameters.append(try parameter(&input))
         }
@@ -100,7 +93,7 @@ extension IETF.RFC.`8288`.Link.Parse {
         guard input.first?.bitPattern == 0x3D else {
             return .init(name: name, value: nil)
         }
-        input.removeFirst()
+        input = input.dropFirst()
         whitespace(&input)
 
         let value: [Byte]
@@ -118,34 +111,30 @@ extension IETF.RFC.`8288`.Link.Parse {
     }
 
     private func whitespace(_ input: inout ArraySlice<Byte>) {
-        while let byte = input.first, byte.bitPattern == 0x20 || byte.bitPattern == 0x09 {
-            input.removeFirst()
-        }
+        input = input.drop(while: isWhitespace)
+    }
+
+    private func isWhitespace(_ byte: Byte) -> Bool {
+        byte.bitPattern == 0x20 || byte.bitPattern == 0x09
     }
 
     private func token(_ input: inout ArraySlice<Byte>) -> ArraySlice<Byte>? {
-        let end = input.firstIndex { !IETF.RFC.`9110`.Token.isTchar($0.bitPattern) } ?? input.endIndex
-        guard end > input.startIndex else { return nil }
-        let bytes = input[input.startIndex..<end]
-        input = input[end...]
-        return bytes
+        let bytes = input.prefix { IETF.RFC.`9110`.Token.isTchar($0.bitPattern) }
+        input = input.dropFirst(bytes.count)
+        return bytes.isEmpty ? nil : bytes
     }
 
     private func quotedString(_ input: inout ArraySlice<Byte>) -> [Byte]? {
-        guard input.first?.bitPattern == 0x22 else { return nil }
-        var index = input.index(after: input.startIndex)
+        input = input.dropFirst()
         var bytes: [Byte] = []
-        while index < input.endIndex {
-            let byte = input[index]
+        while let byte = input.popFirst() {
             switch byte.bitPattern {
             case 0x22:
-                input = input[input.index(after: index)...]
                 return bytes
 
             case 0x5C:
-                index = input.index(after: index)
-                guard index < input.endIndex, quotedPair(input[index]) else { return nil }
-                bytes.append(input[index])
+                guard let escaped = input.popFirst(), quotedPair(escaped) else { return nil }
+                bytes.append(escaped)
 
             case 0x09, 0x20, 0x21, 0x23...0x5B, 0x5D...0x7E, 0x80...:
                 bytes.append(byte)
@@ -153,7 +142,6 @@ extension IETF.RFC.`8288`.Link.Parse {
             default:
                 return nil
             }
-            index = input.index(after: index)
         }
         return nil
     }

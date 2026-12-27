@@ -37,5 +37,14 @@
                 do { Benchmark.consume(try parse(headers)) } catch {}
             }
         }
+
+        @Test
+        func `Read the text of a parameter value`() throws {
+            let links = try IETF.RFC.`8288`.Link.Parse()(IETF.RFC.`9110`.Field.Value("</2>; title=chapter"))
+            let value = try #require(links.first?.parameters.first?.value)
+            Self.record("IETF.RFC.`8288`.Link.Parameter.Value.description", expected: 0) {
+                Benchmark.consume(value.description)
+            }
+        }
     }
 #endif

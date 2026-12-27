@@ -1,3 +1,4 @@
+import Byte
 import IETF_RFC_3986
 import IETF_RFC_8288
 import IETF_RFC_9110
@@ -77,18 +78,84 @@ extension `IETF.RFC.8288.Link.Parse Tests` {
             #expect(links.count == 1)
         }
 
-        @Test(arguments: [
-            "items?page=2>; rel=next",
-            "<items?page=2; rel=next",
-            "<https://example.test/{page}>; rel=next",
-            "</next>; =value",
-            "</next>; title=",
-            #"</next>; title="unterminated"#,
-            "</next>; rel=next trailing",
-        ])
-        func `Malformed fields throw typed errors`(_ value: String) throws {
-            #expect(throws: IETF.RFC.`8288`.Link.Parse.Error.self) {
-                _ = try parse(value)
+        @Test(
+            arguments: [
+                ("items?page=2>; rel=next", .expectedTarget),
+                ("</1>; rel=next,;", .expectedTarget),
+                ("<items?page=2; rel=next", .unterminatedTarget),
+                ("<", .unterminatedTarget),
+                ("</next>;", .invalidParameterName),
+                ("</next>; =value", .invalidParameterName),
+                ("</next>; title=", .invalidParameterValue),
+                ("</next>; title=;", .invalidParameterValue),
+                (#"</next>; title="unterminated"#, .invalidQuotedValue),
+                (#"</next>; title=""#, .invalidQuotedValue),
+                (#"</next>; title="a\"#, .invalidQuotedValue),
+                (#"</next>; title="a\""#, .invalidQuotedValue),
+                ("</next>; title=\"a\u{1}\"", .invalidQuotedValue),
+                ("</next>; title=\"a\\\u{1}\"", .invalidQuotedValue),
+                ("</next>; rel=next trailing", .trailingContent(Byte(bitPattern: 0x74))),
+                ("</next>; rel", .invalidRelation("")),
+                (#"</next>; rel="""#, .invalidRelation("")),
+                (#"</next>; rel=" next""#, .invalidRelation(" next")),
+                (#"</next>; rel="next ""#, .invalidRelation("next ")),
+                (#"</next>; rel="next /item""#, .invalidRelation("next /item")),
+            ] as [(String, IETF.RFC.`8288`.Link.Parse.Error)]
+        )
+        func `A malformed field names its fault`(_ value: String, error: IETF.RFC.`8288`.Link.Parse.Error) {
+            #expect(throws: error) {
+                try IETF.RFC.`8288`.Link.Parse()(IETF.RFC.`9110`.Field.Value(unchecked: value))
+            }
+        }
+
+        @Test
+        func `A target that is no URI reference is refused with the fault of RFC 3986`() throws {
+            let fault = try #require(throws: IETF.RFC.`3986`.Error.self) {
+                try IETF.RFC.`3986`.URI("https://example.test/{page}")
+            }
+            #expect(throws: IETF.RFC.`8288`.Link.Parse.Error.invalidTarget(fault)) {
+                try parse("<https://example.test/{page}>; rel=next")
+            }
+        }
+
+        @Test
+        func `Spaces and tabs may stand around every delimiter`() throws {
+            let links = try parse("</1>\t ;\t rel\t =\t next\t ,\t ,\t </2> ; title = \"a\"")
+
+            #expect(links.map(\.target.value) == ["/1", "/2"])
+            #expect(links[0].relations == [.next])
+            #expect(links[1].parameters.map(\.value?.rawValue) == ["a"])
+        }
+
+        @Test(
+            arguments: [
+                (#""""#, ""),
+                ("\"\t !#[]~é\"", "\t !#[]~é"),
+                (#""\"\\\a""#, #""\a"#),
+                ("\"\\\t\\ \\~\\é\"", "\t ~é"),
+            ]
+        )
+        func `A quoted value is read without its quotes and escapes`(_ quoted: String, value: String) throws {
+            let links = try parse("</next>; title=\(quoted); flag")
+
+            #expect(links[0].parameters.map(\.value?.description) == [value, nil])
+        }
+
+        @Test
+        func `A link without a relation has none, and a field without a link gives none`() throws {
+            #expect(try parse("</next>").map(\.relations) == [[]])
+            #expect(try parse("").isEmpty)
+        }
+
+        @Test(arguments: ["a", "z", "A", "Z", "a0", "a9", "a.b-c", "urn:x", "https://example.test/rel"])
+        func `A relation is a registered name or a URI with a scheme`(_ relation: String) throws {
+            #expect(try parse("</next>; rel=\"\(relation)\"")[0].relations.map(\.rawValue) == [relation])
+        }
+
+        @Test(arguments: ["@a", "[a", "`a", "{a", "0a", "a/b", "a@", "a["])
+        func `A relation that is neither is refused`(_ relation: String) {
+            #expect(throws: IETF.RFC.`8288`.Link.Parse.Error.invalidRelation(relation)) {
+                try parse("</next>; rel=\"\(relation)\"")
             }
         }
 
