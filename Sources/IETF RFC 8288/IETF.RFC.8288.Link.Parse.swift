@@ -179,9 +179,8 @@ extension IETF.RFC.`8288`.Link.Parse {
 
     private func valid(_ relation: String) -> Bool {
         let bytes = [Byte](utf8: relation)
-        guard let first = bytes.first?.bitPattern else { return false }
         let isLetter: (UInt8) -> Bool = { ($0 | 0x20) >= 0x61 && ($0 | 0x20) <= 0x7A }
-        if isLetter(first),
+        if let first = bytes.first?.bitPattern, isLetter(first),
             bytes.dropFirst().allSatisfy({
                 let byte = $0.bitPattern
                 return isLetter(byte) || (byte >= 0x30 && byte <= 0x39) || byte == 0x2E || byte == 0x2D

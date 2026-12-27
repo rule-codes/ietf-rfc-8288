@@ -36,4 +36,11 @@ extension `IETF.RFC.8288.Link Relation Case Tests`.`Link relation case` {
         #expect(Set(links.flatMap(\.relations)).count == 1)
         #expect(Set(links.flatMap(\.parameters).map(\.name)).count == Set(links[0].parameters.map(\.name)).count)
     }
+
+    @Test
+    func `relation types and parameter names that differ in their letters are two members of a set`() throws {
+        let links = try IETF.RFC.`8288`.Link.Parse()(IETF.RFC.`9110`.Field.Value(#"</2>; rel="next prev"; title=a"#))
+        #expect(Set(links.flatMap(\.relations)).count == 2)
+        #expect(Set(links.flatMap(\.parameters).map(\.name)).count == 2)
+    }
 }
