@@ -72,6 +72,18 @@ extension `IETF.RFC.8288.Link.Parse Tests` {
         }
 
         @Test
+        func `A link that cannot be read does not hide the others`() throws {
+            let value = try IETF.RFC.`9110`.Field.Value(
+                #"<https://a.test/1,2>; rel="canonical"; title="a, \"b", <ssh://git@a.test:b/c.git>; rel="alternate", , nonsense, </latest>; rel="latest-version""#
+            )
+            #expect(throws: IETF.RFC.`8288`.Link.Parse.Error.self) { try IETF.RFC.`8288`.Link.Parse()(value) }
+            #expect(
+                IETF.RFC.`8288`.Link.Parse().readable([value]).map(\.target.value) == ["https://a.test/1,2", "/latest"]
+            )
+            #expect(IETF.RFC.`8288`.Link.Parse().readable(IETF.RFC.`9110`.Message.Headers([])).isEmpty)
+        }
+
+        @Test
         func `Empty list members are ignored`() throws {
             let links = try parse(", , </next>; rel=next, ")
 

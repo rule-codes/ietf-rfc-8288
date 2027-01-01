@@ -47,6 +47,48 @@ extension IETF.RFC.`8288`.Link.Parse {
         }
     }
 
+    public func readable(_ headers: IETF.RFC.`9110`.Message.Headers) -> [IETF.RFC.`8288`.Link] {
+        readable(headers[Self.field])
+    }
+
+    public func readable(_ values: [IETF.RFC.`9110`.Field.Value]) -> [IETF.RFC.`8288`.Link] {
+        var links: [IETF.RFC.`8288`.Link] = []
+        for value in values {
+            var input = ArraySlice([Byte](utf8: value.text))
+            while !input.isEmpty {
+                var member = member(&input).drop(while: isWhitespace)
+                guard !member.isEmpty else { continue }
+                do throws(Error) {
+                    let link = try link(&member)
+                    if member.isEmpty { links.append(link) }
+                } catch {
+                    continue
+                }
+            }
+        }
+        return links
+    }
+
+    private func member(_ input: inout ArraySlice<Byte>) -> ArraySlice<Byte> {
+        var isInTarget = false
+        var isQuoted = false
+        var isEscaped = false
+        let member = input.prefix { byte in
+            switch byte.bitPattern {
+            case _ where isEscaped: isEscaped = false
+            case 0x5C where isQuoted: isEscaped = true
+            case 0x22 where !isInTarget: isQuoted.toggle()
+            case 0x3C where !isQuoted: isInTarget = true
+            case 0x3E where isInTarget: isInTarget = false
+            case 0x2C where !isInTarget && !isQuoted: return false
+            default: break
+            }
+            return true
+        }
+        input = input.dropFirst(member.count).dropFirst()
+        return member
+    }
+
     private func link(
         _ input: inout ArraySlice<Byte>
     ) throws(Error) -> IETF.RFC.`8288`.Link {
