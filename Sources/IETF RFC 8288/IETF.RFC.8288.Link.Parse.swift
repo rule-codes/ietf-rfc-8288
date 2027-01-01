@@ -168,33 +168,12 @@ extension IETF.RFC.`8288`.Link.Parse {
 
         var relations: [IETF.RFC.`8288`.Link.Relation] = []
         for relation in types {
-            guard valid(relation) else {
+            guard IETF.RFC.`8288`.Link.Relation.isValid(relation) else {
                 throw .invalidRelation(value.description)
             }
             relations.append(.init(validated: relation))
         }
         return relations
-    }
-
-    private func valid(_ relation: String) -> Bool {
-        let bytes = [Byte](utf8: relation)
-        let isLetter: (UInt8) -> Bool = { ($0 | 0x20) >= 0x61 && ($0 | 0x20) <= 0x7A }
-        if let first = bytes.first?.bitPattern, isLetter(first),
-            bytes.dropFirst().allSatisfy({
-                let byte = $0.bitPattern
-                return isLetter(byte) || (byte >= 0x30 && byte <= 0x39) || byte == 0x2E || byte == 0x2D
-            })
-        {
-            return true
-        }
-
-        let uri: IETF.RFC.`3986`.URI
-        do throws(IETF.RFC.`3986`.Error) {
-            uri = try IETF.RFC.`3986`.URI(ascii: bytes)
-        } catch {
-            return false
-        }
-        return uri.scheme != nil
     }
 }
 
