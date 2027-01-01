@@ -14,7 +14,7 @@ extension IETF.RFC.`8288`.Link {
         let others = parameters.filter { $0.name != .relation }
         let relation = Parameter(
             name: .relation,
-            value: .init(validated: relations.lazy.map(\.description).joined(separator: " "))
+            value: .init(validated: relations.lazy.map { $0.description }.joined(separator: " "))
         )
         self.init(
             target: target,
